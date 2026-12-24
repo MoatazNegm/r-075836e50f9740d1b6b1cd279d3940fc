@@ -1,0 +1,17 @@
+import { assert, newDb, part, lots, routes, unchanged } from './lib.mjs';
+const db = newDb([part(4), null]);
+const api = routes(db);
+const item = db.inventory[0];
+unchanged(db, () => api.adjust({ id: 'inv_1', delta: 3 }), 400);
+unchanged(db, () => api.adjust({ id: 'inv_1', delta: 3, supplierId: 'nobody' }), 400);
+assert.equal(api.adjust({ id: 'inv_1', delta: 3, supplierId: 'sup_a' }).code, 200);
+assert.deepEqual(lots(item), [[null, 4], ['sup_a', 3]]);
+unchanged(db, () => api.adjust({ id: 'inv_1', delta: -4, supplierId: 'sup_a' }), 400);
+unchanged(db, () => api.adjust({ id: 'inv_1', delta: -1, supplierId: 'sup_b' }), 400);
+assert.equal(api.adjust({ id: 'inv_1', delta: -2, supplierId: 'sup_a' }).code, 200);
+assert.deepEqual(lots(item), [[null, 4], ['sup_a', 1]]);
+assert.equal(api.adjust({ id: 'inv_1', delta: -10 }).code, 200);
+assert.equal(item.quantityInStock, 0);
+item.quantityReserved = 1;
+unchanged(db, () => api.adjust({ id: 'inv_1', delta: -1 }), 400);
+console.log('ok adjust');
